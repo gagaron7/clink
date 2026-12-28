@@ -4,7 +4,7 @@ import { World } from './physics.js';
 
 export const DT = 1 / 120;
 export const SAVE_KEY = 'cinkot_v1';
-export const P = { coinB: 25, coinG: 1.50, mergeB: 24, mergeT: 2.6, mergeN: 1.36, padS: 1, padG: 1.88, upS: 3.0, startCash: 75, goalMul: 1, valS: 0.6 };
+export const P = { coinB: 25, coinG: 1.50, mergeB: 24, mergeT: 2.6, mergeN: 1.36, padS: 1, padG: 1.88, upS: 3.0, up0: 1.6, sc0: 4, startCash: 75, goalMul: 1, valS: 0.6 };
 const PADS = [60, 140, 300, 600, 1100, 2000, 3600, 6400, 11000, 19000];
 
 export function newState() {
@@ -33,13 +33,14 @@ export class Engine {
     this.mach = buildMachine(MACHINES[m], this.stretch(MACHINES[m]));
     this.w = new World(this.mach);
     this.w.on = (t, a, b, c, d, e, f) => this.onW(t, a, b, c, d, e, f);
-    this.merges.length = 0; this.gold = null; this.prism = null; this.prismT = 10; this.surge = 0; this.surgeT = 38; this.aimX = null; this.resT = 0; this.w.resOn = false; this.ringCombo = 0; this.ringComboT = 0; this.fever = 0; this.feverT = 0; this.amT = 0; this.asT = 0;
+    this.merges.length = 0; this.gold = null; this.prism = null; this.prismT = 10; this.surge = 0; this.surgeT = 38; this.aimX = null; this.resT = 0; this.w.resOn = false; this.rcN = 0; this.rcLast = null; this.ringCombo = 0; this.ringComboT = 0; this.fever = 0; this.feverT = 0; this.amT = 0; this.asT = 0;
     if (m > s.best) s.best = m;
     const bt = this.mach.bt;
     if (fresh) {
       s.up = {}; s.padsN = 0; s.prog = 0; s.coins = []; s.goldT = 35; s.bought = 0; s.merged = 0; s.ms = 0; s.buys = 0; s.resCharge = 0;
       s.cash = Math.ceil(P.startCash * this.sc);
       this.w.spawn(bt, this.mach.spawn.x, this.mach.spawn.y, 0, 0);
+      if (this.s.m === 0) for (let i = 1; i < P.sc0; i++) this.w.spawn(bt, this.mach.spawn.x + (i - 1.5) * 16, this.mach.spawn.y + 8, (Math.random() - 0.5) * 60, 0);
       for (let i = 0; i < this.ml('start'); i++) this.w.spawn(bt, this.mach.spawn.x + (i - 2) * 12, this.mach.spawn.y + 10, (Math.random() - 0.5) * 80, 0);
       this.noteDisc(bt);
     } else {
@@ -73,7 +74,7 @@ export class Engine {
     const s = this.s; if (!s.relics) s.relics = {};
     for (const r of RELICS) if (!s.relics[r.id] && this.relicProg(r) >= r.goal) { s.relics[r.id] = Date.now(); this.H('relic', r); }
   }
-  get ringMul() { return (2 + 0.5 * this.ul('ring')) * (this.surge > 0 ? 2 : 1) * (1 + 0.08 * this.rl('ring')); }
+  get ringMul() { return (2 + 1.2 * this.ul('ring')) * (this.surge > 0 ? 2 : 1) * (1 + 0.08 * this.rl('ring')); }
   get mergeMul() { return 1 + 0.05 * this.rl('alch'); }
   get eraProg() { const top = this.w.coins.reduce((a, c) => Math.max(a, c.t), this.bt); const e = eraOf(top); if (e >= ERAS.length - 1) return { e, p: 1 }; const a = ERAS[e].minT, b = ERAS[e + 1].minT; return { e, p: Math.min(1, (top - a + 1) / (b - a + 1)) }; }
   get resDur() { return 6 + 1.5 * this.ul('res'); }
@@ -86,7 +87,7 @@ export class Engine {
     const ys = [0.34, 0.58, 0.46];
     while (this.rings.length < n) {
       const i = this.rings.length;
-      const rad = this.mach.rad ? 25 : 27;
+      const rad = this.mach.rad ? 30 : 32;
       const cy = v.y + v.h * ys[i % ys.length];
       this.rings.push({ x: cx, y: cy, cx, cy, ax: this.mach.rad ? 76 : 92, ay: 20, sp: 0.72 + i * 0.22, ph: i * Math.PI, r: rad, flash: 0 });
     }
@@ -101,7 +102,7 @@ export class Engine {
   canResonance() { return (this.s.resCharge || 0) >= 100 && this.resT <= 0; }
   activateResonance() {
     if (!this.canResonance()) return false;
-    this.s.resCharge = 0; this.resT = this.resDur; this.w.resOn = true; this.s.st.resN = (this.s.st.resN || 0) + 1; this.checkRelics();
+    this.s.resCharge = 0; this.resT = this.resDur; this.w.resOn = true; this.rcN = 0; this.rcLast = null; this.s.st.resN = (this.s.st.resN || 0) + 1; this.checkRelics();
     this.bumpChal('res', 1); this.H('resonance', this.resT); return true;
   }
   get challenge() {
@@ -166,7 +167,7 @@ export class Engine {
   get padMul() { return 2 + 0.6 * this.ul('padv'); }
   upDef(id) { return UPS.find((x) => x.id === id); }
   upMax(id) { return this.upDef(id).max; }
-  upCost(id) { const u = this.upDef(id); return Math.ceil(u.base * P.upS * this.sc * this.prestF * Math.pow(u.g, this.ul(id))); }
+  upCost(id) { const u = this.upDef(id); return Math.ceil(u.base * (this.s.m === 0 && this.ul(id) === 0 ? P.up0 : P.upS) * this.sc * this.prestF * Math.pow(u.g, this.ul(id))); }
   // stav uzlu: ok | cost | max | lock (rodič) | mach (stroj)
   upState(id) {
     const u = this.upDef(id), l = this.ul(id);
@@ -315,13 +316,13 @@ export class Engine {
       const t = s.playT * rg.sp + rg.ph;
       rg.x = rg.cx + Math.sin(t) * rg.ax;
       rg.y = rg.cy + Math.sin(t * 0.7) * rg.ay;
-      const rr = rg.r + 4 * this.ul('ring');
+      const rr = rg.r + 10 * this.ul('ring');
       for (const c of w.coins) {
         if (c.mg || c.rcd > 0) continue;
         if (Math.hypot(c.x - rg.x, c.y - rg.y) < rr + c.r * 0.4) {
           c.rcd = 0.65; c.rt = 1.8; rg.flash = 1;
           this.ringComboT = 2.4; this.ringCombo = Math.min(12, this.ringCombo + 1);
-          const v = this.coinVal(c) * this.ringMul * this.zoneMul * (1 + 0.08 * (this.ringCombo - 1));
+          const v = this.coinVal(c) * 3 * this.ringMul * this.zoneMul * (1 + 0.08 * (this.ringCombo - 1));
           this.s.st.rings = (this.s.st.rings || 0) + 1; this.checkRelics(); this.chargeRes(6); this.bumpFever(2); this.bumpChal('ring', 1);
           this.earn(v, rg.x, rg.y, 'ring', c, false, this.ringCombo);
           this.H('ringpass', c, rg, v, this.ringCombo);
@@ -355,6 +356,18 @@ export class Engine {
             this.H('spark', c, sb, 3 + sl * 2);
           }
         }
+        // v7.3 Resonance Chain: manual merges while Resonance is active
+        if (q.manual && this.resT > 0) {
+          this.rcN = (this.rcN || 0) + 1;
+          if (this.rcN >= 2) {
+            const bonus = this.coinVal(c) * 0.6 * this.rcN;
+            this.earn(bonus, mx, my, 'reschain', c, false, 0);
+            this.s.st.resChains = (this.s.st.resChains || 0) + 1;
+            this.H('reschain', this.rcN, this.rcLast, { x: mx, y: my }, bonus);
+          }
+          this.rcLast = { x: mx, y: my };
+        }
+        if (q.manual && !s.hintDone) { s.hintDone = 1; this.H('hintoff'); }
         this.H('merge', c, nt, q.manual ? this.combo : 0, isNew, q.manual || q.chain);
         this.chainTry(c);
       }

@@ -34,7 +34,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-
 #mglyph .ic{width:28px;height:28px}
 #goaltxt{position:absolute;top:78px;right:0;left:-30px;text-align:right;font-size:12px;font-weight:600;color:var(--t2);white-space:nowrap;font-variant-numeric:tabular-nums}
 
-#banner{position:absolute;top:calc(var(--st) + 104px);left:50%;transform:translateX(-50%);z-index:6;pointer-events:none;font-size:14px;font-weight:700;padding:8px 14px;border-radius:99px;background:rgba(7,8,18,.6);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:flex;gap:8px;align-items:center;white-space:nowrap;opacity:0;transition:opacity .25s,transform .35s var(--spring)}
+#banner{position:absolute;top:calc(var(--st) + 166px);left:50%;transform:translateX(-50%);z-index:6;pointer-events:none;font-size:14px;font-weight:700;padding:8px 14px;border-radius:99px;background:rgba(7,8,18,.6);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:flex;gap:8px;align-items:center;white-space:nowrap;opacity:0;transition:opacity .25s,transform .35s var(--spring)}
 #banner.on{opacity:1;transform:translateX(-50%) translateY(4px)}
 #banner .ic{width:18px;height:18px;color:var(--gold)}
 
@@ -301,12 +301,12 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-
 #bres.active #restxt{color:#ff8be8}
 
 /* v6.2: Orbital Challenge pill */
-#chal{position:absolute;top:calc(var(--st) + 92px);left:50%;transform:translateX(-50%);z-index:5;pointer-events:none;display:inline-flex;align-items:center;gap:7px;padding:5px 12px 6px;border-radius:99px;background:rgba(10,12,26,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-size:11.5px;font-weight:600;color:var(--t1);white-space:nowrap;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+#chal{position:absolute;top:calc(var(--st) + 132px);left:50%;transform:translateX(-50%);z-index:5;pointer-events:none;display:inline-flex;align-items:center;gap:7px;padding:5px 12px 6px;border-radius:99px;background:rgba(10,12,26,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-size:11.5px;font-weight:600;color:var(--t1);white-space:nowrap;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
 #chal .ic{width:14px;height:14px;color:var(--gold)}
 #ch-p{font-style:normal;color:var(--t2);font-variant-numeric:tabular-nums}
 #ch-b{width:38px;height:4px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden}
 #ch-f{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--mint));border-radius:4px;transition:width .25s}
-#banner{top:calc(var(--st) + 124px)}
+#banner{top:calc(var(--st) + 166px)}
 
 /* v6.3: compact Run Stats strip */
 .rstats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 16px 4px}
@@ -340,3 +340,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-
 .relic b{font-size:11.5px;line-height:1.15;color:var(--t1)}.relic span{font-size:10px;line-height:1.2;color:var(--t2);min-height:24px}
 .relic .rbar{width:80%;height:3px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}.relic .rbar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),#ff8be8)}
 .relic em{font-style:normal;font-size:10px;font-weight:700;color:var(--t1);font-variant-numeric:tabular-nums}.relic.on em{color:var(--gold)}
+
+/* v7.3 one-time aim & merge hint */
+#aimhint{position:absolute;left:50%;bottom:calc(var(--sb) + var(--orb) + 118px);transform:translateX(-50%) translateY(6px);z-index:5;pointer-events:none;white-space:nowrap;max-width:94vw;font-size:11.5px;font-weight:600;letter-spacing:.01em;color:rgba(232,240,255,.82);padding:6px 12px;border-radius:99px;background:rgba(7,8,18,.42);border:1px solid rgba(255,255,255,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:0;transition:opacity .5s,transform .5s}
+#aimhint.on{opacity:1;transform:translateX(-50%) translateY(0)}

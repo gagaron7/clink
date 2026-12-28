@@ -214,7 +214,7 @@ export const UPS = [
   { id: 'gold', name: 'Golden Token', col: 0, row: 4, req: 'res', unlock: 2, max: 5, base: 1400, g: 2.8, v: (l) => Math.round(70 * Math.pow(0.8, l)) + ' s', d: 'The golden token (×3 frenzy) shows up more often.' },
   { id: 'drop', name: 'Fast Drop', col: 1, row: 0, unlock: 0, max: 8, base: 55, g: 2.1, v: (l) => '+' + (l * 8) + ' %', d: 'Coins fall and settle faster for brisker collisions.' },
   { id: 'padv', name: 'Pad Power', col: 1, row: 1, req: 'drop', unlock: 0, max: 8, base: 210, g: 2.6, v: (l) => '×' + (2 + 0.6 * l).toFixed(1), d: 'Pad hits pay more and charge Resonance faster.' },
-  { id: 'ring', name: 'Ring Boost', col: 1, row: 2, req: 'padv', unlock: 0, max: 6, base: 480, g: 2.6, v: (l) => '×' + (2 + 0.5 * l).toFixed(1) + (l >= 2 ? ' (2)' : ''), d: 'Wider, stronger orbiting rings multiply coin passes and charge Resonance.' },
+  { id: 'ring', name: 'Ring Boost', col: 1, row: 2, req: 'padv', unlock: 0, max: 6, base: 480, g: 2.6, v: (l) => '×' + (2 + 1.2 * l).toFixed(1) + (l >= 2 ? ' (2)' : ''), d: 'Wider, stronger orbiting rings multiply coin passes and charge Resonance.' },
   { id: 'zone', name: 'Zone Amplifier', col: 1, row: 3, req: 'ring', unlock: 2, max: 6, base: 850, g: 2.7, v: (l) => '×' + (1 + 0.4 * l).toFixed(1), d: 'Gates, bumpers, lasers, portals, rings and the hole pay more.' },
   { id: 'cwin', name: 'Combo Window', col: 1, row: 4, req: 'zone', unlock: 3, max: 5, base: 1250, g: 2.7, v: (l) => '+' + (l * 0.3).toFixed(1) + ' s', d: 'Longer combo window and faster Resonance charge from every chain.' },
   { id: 'cap', name: 'Capacity', col: 2, row: 0, unlock: 0, max: 10, base: 140, g: 2.3, v: (l) => String(10 + l * 3), d: 'More coins in the shaft at once.' },

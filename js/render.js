@@ -73,7 +73,7 @@ export class Renderer {
     this.NP = 360; this.pt = new Float32Array(this.NP * 7); this.pc = new Array(this.NP).fill('#fff'); this.pn = 0; this.pi = 0;
     this.pops = []; for (let i = 0; i < 40; i++) this.pops.push({ life: 0, x: 0, y: 0, txt: '', size: 12, col: '#5cff8a' });
     this.pp = 0; this.popBudget = 0; this.refV = 0;
-    this.rings = []; this.bigs = []; this.shake = 0; this.t = 0; this.shakeOn = true;
+    this.arcs = []; this.rings = []; this.bigs = []; this.shake = 0; this.t = 0; this.shakeOn = true;
     this.beams = [];
   }
   resize() {
@@ -117,7 +117,8 @@ export class Renderer {
   ring(x, y, col, R = 70) { this.rings.push({ x, y, col, R, t: 0 }); if (this.rings.length > 12) this.rings.shift(); }
   big(txt, col, sub) { this.bigs.push({ txt, col, sub, t: 0 }); if (this.bigs.length > 3) this.bigs.shift(); }
   kick(a) { if (this.shakeOn) this.shake = Math.min(14, Math.max(this.shake, a)); }
-  clearFx() { this.refV = 0; this.pn = 0; this.pt.fill(0); this.rings.length = 0; this.bigs.length = 0; for (const p of this.pops) p.life = 0; }
+  arc(a, b) { if (a && b) { this.arcs.push({ a, b, t: 0 }); if (this.arcs.length > 6) this.arcs.shift(); } }
+  clearFx() { this.arcs.length = 0; this.refV = 0; this.pn = 0; this.pt.fill(0); this.rings.length = 0; this.bigs.length = 0; for (const p of this.pops) p.life = 0; }
 
   // ----- pozadí -----
   makeBg() {
@@ -208,9 +209,27 @@ export class Renderer {
       g.fillStyle = '#e8f6ff'; g.globalAlpha = 0.85; g.beginPath(); g.arc(x, yi, 3.2, 0, TAU); g.fill();
       g.globalAlpha = 0.4; g.strokeStyle = '#e8f6ff'; g.beginPath(); g.arc(x, yi, 7 + Math.sin(t * 6) * 1.5, 0, TAU); g.stroke(); g.restore();
     }
+    // v7.3 Resonance Chain arcs (gold -> azure)
+    if (this.arcs.length) {
+      g.save(); g.lineCap = 'round';
+      for (let i = this.arcs.length - 1; i >= 0; i--) {
+        const A = this.arcs[i]; A.t += dt; if (A.t > 0.9) { this.arcs.splice(i, 1); continue; }
+        const p = Math.min(1, A.t / 0.45), mx = (A.a.x + A.b.x) / 2, my = (A.a.y + A.b.y) / 2 - 46 - Math.hypot(A.b.x - A.a.x, A.b.y - A.a.y) * 0.18;
+        const q = (u) => { const v = 1 - u; return [v * v * A.a.x + 2 * v * u * mx + u * u * A.b.x, v * v * A.a.y + 2 * v * u * my + u * u * A.b.y]; };
+        g.globalAlpha = A.t < 0.45 ? 0.95 : 0.95 * (1 - (A.t - 0.45) / 0.45);
+        const N = 28, end = Math.max(1, Math.round(N * p));
+        for (let k = 0; k < end; k++) {
+          const u0 = k / N, u1 = (k + 1) / N, [x0, y0] = q(u0), [x1, y1] = q(u1), f = u0;
+          g.strokeStyle = `rgb(${Math.round(255 - 105 * f)},${Math.round(200 + 20 * f)},${Math.round(92 + 150 * f)})`;
+          g.lineWidth = 2.4 - 1.2 * f; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+        }
+        const [hx, hy] = q(p); g.fillStyle = '#e8fbff'; g.beginPath(); g.arc(hx, hy, 2.6, 0, TAU); g.fill();
+      }
+      g.restore();
+    }
     // dynamické orbitální prstence (v6)
     for (const rg of (eng.rings || [])) {
-      const rr = rg.r + 4 * eng.ul('ring'), fl = rg.flash || 0;
+      const rr = rg.r + 10 * eng.ul('ring'), fl = rg.flash || 0;
       const col = eng.resT > 0 ? '#ff8be8' : '#6cf0b4';
       g.save();
       g.strokeStyle = col; g.globalAlpha = 0.25 + fl * 0.55; g.lineWidth = 6 + fl * 5;

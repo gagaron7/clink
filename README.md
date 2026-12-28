@@ -53,3 +53,9 @@ Idle hra pro mobil (HTML5 PWA, bez buildu). Mince se odrážejí v šachtě, ka�
 - Mastery Relics in the Coin Gallery: 6 permanent hex medallions unlocked by lifetime milestones, kept after Smelt.
 - Era constellation background that evolves from Metal to Singularity.
 - Harmonic Solar Surge chime and a separate Haptics toggle in Settings.
+
+## 7.3
+- Resonance Chain: manual merges during Resonance link up (RESONANCE CHAIN ×2, ×3 …) with a gold-to-azure arc, an ascending chord and a bonus.
+- One-time hint on a brand-new save: "Hold & drag to aim · Tap matching coins to merge".
+- Early pace: a new save starts with 4 coins, and first-level upgrades in the first machine are cheaper. Rings are bigger, pay ×3 and grow more per Ring Boost level.
+- The Challenge pill moved below the Smelt/Era progress lines so they no longer overlap on small screens.

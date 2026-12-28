@@ -96,6 +96,10 @@ H.merge = (c, t, combo, isNew, manual) => {
 };
 H.addcoin = (c) => { audio.coin(); if (c) R.ring(c.x, c.y, '#bfe6ff', 30); };
 H.prism = (x, y, val, c) => { audio.prism(); buzz([8, 20, 10]); R.burst(x, y, '#bff6ff', 34, 260, 0.8); R.burst(x, y, '#ffb8f0', 14, 180, 0.6); R.ring(x, y, '#bff6ff', 80); R.kick(4); R.popBudget++; R.pop(x, y - 16, '+' + money(val), 17, '#bff6ff'); };
+let rcShow = null;
+H.reschain = (n, from, to, bonus) => { audio.reschain(n); buzz(10); rcShow = { n, bonus, until: performance.now() + 1600 }; R.arc(from, to); R.big('RESONANCE CHAIN ×' + n, '#8fe6ff', '+' + money(bonus)); R.ring(to.x, to.y, '#ffc65c', 70); };
+function hintSync() { const h = $('#aimhint'); if (!h) return; const show = !state.hintDone && !state.merged && !state.prest && state.m === 0 && state.hintNew; h.classList.toggle('on', !!show); }
+H.hintoff = () => { const h = $('#aimhint'); if (h) h.classList.remove('on'); };
 H.surge = () => { audio.surge(); buzz([10, 20, 10]); banner('SOLAR SURGE · 2× RINGS', 'spark', 2400); R.ring(eng.mach.view.x + eng.mach.view.w / 2, eng.mach.view.y + eng.mach.view.h / 2, '#ffc65c', 220); };
 H.surgeend = () => {};
 H.prismspawn = () => { banner('Prism drifting in — hit it with a coin', 'spark', 2000); };
@@ -152,7 +156,7 @@ function startGate(extra = '') {
   const p = Math.round(clamp(state.prog / eng.goal, 0, 1) * 100);
   const brand = `<div class="brand"><svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="24" rx="21" ry="8" transform="rotate(-22 24 24)" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".55"/><circle cx="24" cy="24" r="11" fill="currentColor" opacity=".18"/><circle cx="24" cy="24" r="11" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="24" cy="24" r="6.5" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".7"/><circle cx="42.5" cy="16.5" r="2.2" fill="currentColor"/></svg><b>Clink!</b></div>` + emb(mIc(i));
   stage(`${brand}<div class="st-k">Machine ${String(i + 1).padStart(2, '0')}</div><div class="st-h">${m.name}</div>${first ? `<div class="st-p">${m.intro}</div>` : ''}${extra}${stats([['m' + i, 'Goal ' + money(eng.goal)], ['tap', p + ' %']])}`,
-    [{ ic: 'play', t: 'Start', id: 'st-start', cb: () => { running = true; last = performance.now(); acc = 0; } }]);
+    [{ ic: 'play', t: 'Start', id: 'st-start', cb: () => { hintSync(); running = true; last = performance.now(); acc = 0; } }]);
 }
 const introStage = () => startGate();
 
@@ -287,7 +291,7 @@ function sheetBuild() {
       <button class="tile" data-s="full">${ic('full')}<b>Fullscreen</b></button>
       <button class="tile" data-s="hint">${ic('next')}<b>Home screen</b></button>
       <button class="tile warn" data-s="reset"><i class="fill"></i>${ic('trash')}<b>Hold = reset</b></button>
-    </div><div class="rstats"><div class="rs">${ic('merge')}<b>${state.st.merges || 0}</b><i>Merges</i></div><div class="rs">${ic('combo')}<b>${state.st.bestCombo || 0}×</b><i>Best Combo</i></div><div class="rs">${ic('ring')}<b>${state.st.rings || 0}</b><i>Rings</i></div><div class="rs">${ic('gcoin')}<b>${state.chalDone || 0}</b><i>Challenges</i></div></div><div class="ver">Clink! 7.2 · works offline · saved in your browser</div>`;
+    </div><div class="rstats"><div class="rs">${ic('merge')}<b>${state.st.merges || 0}</b><i>Merges</i></div><div class="rs">${ic('combo')}<b>${state.st.bestCombo || 0}×</b><i>Best Combo</i></div><div class="rs">${ic('ring')}<b>${state.st.rings || 0}</b><i>Rings</i></div><div class="rs">${ic('gcoin')}<b>${state.chalDone || 0}</b><i>Challenges</i></div></div><div class="ver">Clink! 7.3 · works offline · saved in your browser</div>`;
   }
   sheetTitle();
 }
@@ -580,6 +584,7 @@ function hud(dt) {
   setOrb($('#bpad'), '#ppad', pc, okp, pmax ? 'MAX' : null, rec === 'p');
   const pt = $('#ptag'), ptt = s.padsN + '/' + eng.padMax; if (pt.textContent !== ptt) pt.textContent = ptt;
   if (eng.surge > 0 && eng.resT <= 0) banner('SOLAR SURGE · 2× RINGS · ' + Math.ceil(eng.surge) + ' s', 'spark', 350);
+  else if (eng.resT > 0 && rcShow && performance.now() < rcShow.until) banner('RESONANCE CHAIN ×' + rcShow.n + ' · +' + money(rcShow.bonus), 'res', 350);
   else if (eng.resT > 0) banner('Resonance ×' + eng.resMul.toFixed(1) + ' · ' + Math.ceil(eng.resT) + ' s', 'res', 350);
   else if (eng.frenzy > 0) banner('Frenzy ×3 · ' + Math.ceil(eng.frenzy) + 's', 'spark', 400);
   const anyUp = UPS.some((u) => eng.upState(u.id) === 'ok');
@@ -620,6 +625,7 @@ if (state._migrated) {
   startGate(`${stats([['coins', eng.discN + '/' + TIERS.length], ['core', '+' + state.cores]])}<div class="st-p">New economy, machines restart. Your collection stays and you got cores.</div>`);
 } else if (state.fresh) {
   state.fresh = 0;
+  state.hintNew = 1;
   startGate(`<div class="eq"><div class="q">${ic('coin')}</div><i>→</i><div class="q">${ic('hit')}</div><i>→</i><b>$</b></div><div class="eq"><div class="q">${ic('merge')}</div><b>×3</b><i>·</i><div class="q">${ic('pad')}</div><b>↑</b></div><div class="st-p">Every hit pays. Watch, save, buy smart.</div>${isIOS && !standalone ? `<div class="st-p">Fullscreen: Share → Add to Home Screen</div>` : ''}`);
 } else if (state._refund) {
   const r = state._refund; delete state._refund;

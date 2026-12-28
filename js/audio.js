@@ -53,6 +53,10 @@ export const audio = {
   prism() {
     [0, 4, 7, 11, 14].forEach((k, i) => { this.tone(note(12 + k), 0.5, 'sine', 0.07, i * 0.035); this.tone(note(14 + k), 0.3, 'triangle', 0.03, i * 0.035); });
   },
+  reschain(n) { // ascending harmonic chord, higher with each link
+    const b = 7 + Math.min(6, n);
+    [0, 2, 4, 7].forEach((k, i) => { this.tone(note(b + k), 0.55, 'sine', 0.07, i * 0.055); this.tone(note(b + k) * 2, 0.35, 'triangle', 0.02, i * 0.055 + 0.02); });
+  },
   surge() { // harmonic Solar Surge chime: bright stacked fifths with a soft shimmer
     [0, 3, 5, 8, 10].forEach((k, i) => { this.tone(note(9 + k), 0.9, 'sine', 0.07, i * 0.06); this.tone(note(9 + k) * 1.5, 0.6, 'triangle', 0.025, i * 0.06 + 0.03); });
   },
