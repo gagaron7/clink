@@ -88,11 +88,15 @@ H.merge = (c, t, combo, isNew, manual) => {
   const T = TIERS[t];
   if (!manual && !isNew) { R.burst(c.x, c.y, T.c2, 12, 160, 0.5); R.ring(c.x, c.y, T.c2, 34); if (performance.now() - lastAutoSnd > 250) { lastAutoSnd = performance.now(); audio.merge(t, 0); } return; }
   audio.merge(t, combo); buzz(isNew ? [10, 40, 18] : 10);
+  if (manual && combo > 1) audio.tone(440 * Math.pow(2, Math.min(combo, 8) / 12 * 2), 0.22, 'triangle', 0.06);
   R.burst(c.x, c.y, T.c2, 26 + t * 2, 220, 0.8); R.burst(c.x, c.y, '#fff', 8, 120, 0.5); R.ring(c.x, c.y, T.c2, 60 + t * 4); R.kick(3 + t * 0.8);
+  if (t >= 5) { R.ring(c.x, c.y, '#ffffff', 110 + t * 6); R.ring(c.x, c.y, T.c2, 150 + t * 6); }
   if (isNew) { audio.disc(); R.big(T.n, T.c2, 'NEW · +2%'); R.ring(c.x, c.y, '#fff', 120); R.kick(8); R.confetti(40); save(); }
   else R.big(T.n, T.c2, combo > 1 ? '×' + combo : '');
 };
-H.addcoin = () => audio.coin();
+H.addcoin = (c) => { audio.coin(); if (c) R.ring(c.x, c.y, '#bfe6ff', 30); };
+H.prism = (x, y, val, c) => { audio.prism(); buzz([8, 20, 10]); R.burst(x, y, '#bff6ff', 34, 260, 0.8); R.burst(x, y, '#ffb8f0', 14, 180, 0.6); R.ring(x, y, '#bff6ff', 80); R.kick(4); R.popBudget++; R.pop(x, y - 16, '+' + money(val), 17, '#bff6ff'); };
+H.prismspawn = () => { banner('Prism drifting in — hit it with a coin', 'spark', 2000); };
 H.golden = (c) => { R.ring(c.x, c.y, '#ffd25c', 46); R.burst(c.x, c.y, '#ffd25c', 16, 160, 0.6); R.popBudget++; R.pop(c.x, c.y - 14, 'GOLDEN ×3', 14, '#ffd25c'); buzz(8); };
 H.chain = (c) => { R.ring(c.x, c.y, '#ff8be8', 60); R.popBudget++; R.pop(c.x, c.y - 16, 'CHAIN!', 15, '#ff8be8'); };
 H.ringpass = (c, rg, v, combo) => { audio.ring(combo); R.burst(rg.x, rg.y, '#6cf0b4', 12, 170, 0.55); R.ring(rg.x, rg.y, '#6cf0b4', 44); R.popBudget++; R.pop(rg.x, rg.y - 10, (combo > 1 ? '♪×' + combo + ' ' : '+') + money(v), 14, '#6cf0b4'); };
@@ -143,7 +147,8 @@ function startGate(extra = '') {
   running = false; save();
   const m = eng.mach, i = state.m, first = !state.seen[i]; state.seen[i] = 1;
   const p = Math.round(clamp(state.prog / eng.goal, 0, 1) * 100);
-  stage(`${emb(mIc(i))}<div class="st-k">Machine ${String(i + 1).padStart(2, '0')}</div><div class="st-h">${m.name}</div>${first ? `<div class="st-p">${m.intro}</div>` : ''}${extra}${stats([['m' + i, 'Goal ' + money(eng.goal)], ['tap', p + ' %']])}`,
+  const brand = `<div class="brand"><svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="24" rx="21" ry="8" transform="rotate(-22 24 24)" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".55"/><circle cx="24" cy="24" r="11" fill="currentColor" opacity=".18"/><circle cx="24" cy="24" r="11" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="24" cy="24" r="6.5" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".7"/><circle cx="42.5" cy="16.5" r="2.2" fill="currentColor"/></svg><b>Clink!</b></div>` + emb(mIc(i));
+  stage(`${brand}<div class="st-k">Machine ${String(i + 1).padStart(2, '0')}</div><div class="st-h">${m.name}</div>${first ? `<div class="st-p">${m.intro}</div>` : ''}${extra}${stats([['m' + i, 'Goal ' + money(eng.goal)], ['tap', p + ' %']])}`,
     [{ ic: 'play', t: 'Start', id: 'st-start', cb: () => { running = true; last = performance.now(); acc = 0; } }]);
 }
 const introStage = () => startGate();
@@ -191,7 +196,7 @@ function buildRadial() {
     b.style.left = (sx - 28) + 'px'; b.style.top = (sy - 28) + 'px';
     b.style.setProperty('--dx', (tx - sx) + 'px'); b.style.setProperty('--dy', (ty - sy) + 'px');
     b.style.transitionDelay = (i * 0.03) + 's';
-    b.innerHTML = ic(it.k === 'snd' && !audio.on ? 'mute' : it.i) + '<b></b><i class="rl">' + ({ meta: 'Smelt', col: 'Collection', road: 'Road', snd: 'Sound', set: 'Settings' })[it.k] + '</i>';
+    b.innerHTML = ic(it.k === 'snd' && !audio.on ? 'mute' : it.i) + '<b></b><i class="rl">' + ({ meta: 'Smelt', col: 'Gallery', road: 'Road', snd: 'Sound', set: 'Settings' })[it.k] + '</i>';
     b.onclick = (e) => { e.stopPropagation(); audio.init(); buzz(6); radialPick(it.k); };
     r.appendChild(b);
   });
@@ -224,7 +229,7 @@ function fullscreen() {
 }
 function iosHint() {
   if (standalone) { toast('Already fullscreen', 'full'); return; }
-  stage(`${emb('full')}<div class="st-h">Home screen</div><div class="eq"><div class="q">${ic('next')}</div><i>Share</i><i>→</i><i>Add to Home Screen</i></div><div class="st-p">Launch Cinkot from the icon: no browser bars, works offline.</div>`, [{ ic: 'check', t: 'OK' }], { tapClose: 1 });
+  stage(`${emb('full')}<div class="st-h">Home screen</div><div class="eq"><div class="q">${ic('next')}</div><i>Share</i><i>→</i><i>Add to Home Screen</i></div><div class="st-p">Launch Clink! from the icon: no browser bars, works offline.</div>`, [{ ic: 'check', t: 'OK' }], { tapClose: 1 });
 }
 
 // ---------- sheet s gestem ----------
@@ -253,7 +258,7 @@ function sheetBuild() {
   else if (k === 'col') {
     const d = eng.discN;
     let h = `<div class="kpis"><div class="kpi">${ic('coins')}<b>${d}/${TIERS.length}</b></div><div class="kpi">${ic('mult')}<b>+${d * 2} %</b></div><div class="kpi">${ic('merge')}<b>${fmt(state.st.merges)}</b></div></div><div class="coll">`;
-    TIERS.forEach((t, i) => { const kn = state.disc[i]; h += `<div class="cc ${kn ? '' : 'unk'}"><canvas data-t="${i}" width="128" height="128"></canvas><b>${kn ? t.n : '?'}</b><span>×${fmt(Math.pow(3, i))}</span></div>`; });
+    TIERS.forEach((t, i) => { const kn = state.disc[i]; const era = ['Metal', 'Crystal', 'Cosmic', 'Singularity'][i < 4 ? 0 : i < 8 ? 1 : i < 12 ? 2 : 3]; h += `<div class="cc ${kn ? '' : 'unk'}"><canvas data-t="${i}" width="128" height="128"></canvas><b>${kn ? t.n : '???'}</b><span>${kn ? '×' + fmt(Math.pow(3, i)) : era}</span></div>`; });
     b.innerHTML = h + '</div>';
     b.querySelectorAll('canvas[data-t]').forEach((c) => drawCoinSprite(c.getContext('2d'), +c.dataset.t, 64, 64, 50));
   } else if (k === 'road') {
@@ -270,14 +275,14 @@ function sheetBuild() {
       <button class="tile" data-s="full">${ic('full')}<b>Fullscreen</b></button>
       <button class="tile" data-s="hint">${ic('next')}<b>Home screen</b></button>
       <button class="tile warn" data-s="reset"><i class="fill"></i>${ic('trash')}<b>Hold = reset</b></button>
-    </div><div class="rstats"><div class="rs">${ic('merge')}<b>${state.st.merges || 0}</b><i>Merges</i></div><div class="rs">${ic('combo')}<b>${state.st.bestCombo || 0}×</b><i>Best Combo</i></div><div class="rs">${ic('ring')}<b>${state.st.rings || 0}</b><i>Rings</i></div><div class="rs">${ic('gcoin')}<b>${state.chalDone || 0}</b><i>Challenges</i></div></div><div class="ver">Cinkot 6.4 · works offline · saved in your browser</div>`;
+    </div><div class="rstats"><div class="rs">${ic('merge')}<b>${state.st.merges || 0}</b><i>Merges</i></div><div class="rs">${ic('combo')}<b>${state.st.bestCombo || 0}×</b><i>Best Combo</i></div><div class="rs">${ic('ring')}<b>${state.st.rings || 0}</b><i>Rings</i></div><div class="rs">${ic('gcoin')}<b>${state.chalDone || 0}</b><i>Challenges</i></div></div><div class="ver">Clink! 7.0 · works offline · saved in your browser</div>`;
   }
   sheetTitle();
 }
 function sheetTitle() {
   const k = sheetKind; if (!k) return;
   const t = $('#sh-t');
-  const html = k === 'up' ? ic('tree') + `<span class="num">${money(state.cash)}</span>` : k === 'meta' ? ic('core') + `<span class="num">${fmt(state.cores)}</span><small>+${(state.life * 1).toFixed(0)} %</small>` : k === 'col' ? ic('coins') + 'Collection' : k === 'road' ? ic('road') + 'Road' : ic('tune') + 'Settings';
+  const html = k === 'up' ? ic('tree') + `<span class="num">${money(state.cash)}</span>` : k === 'meta' ? ic('core') + `<span class="num">${fmt(state.cores)}</span><small>+${(state.life * 1).toFixed(0)} %</small>` : k === 'col' ? ic('coins') + 'Coin Gallery' : k === 'road' ? ic('road') + 'Road' : ic('tune') + 'Settings';
   if (t.dataset.h !== html) { t.dataset.h = html; t.innerHTML = html; }
 }
 $('#sh-b').addEventListener('click', (e) => {

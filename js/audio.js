@@ -50,6 +50,9 @@ export const audio = {
     [0, 2, 4, 7, 9, 12].forEach((k, i) => this.tone(note(4 + k), 0.48, i % 2 ? 'sine' : 'triangle', 0.085, i * 0.055));
     this.tone(110, 0.6, 'sine', 0.14, 0, 1.5);
   },
+  prism() {
+    [0, 4, 7, 11, 14].forEach((k, i) => { this.tone(note(12 + k), 0.5, 'sine', 0.07, i * 0.035); this.tone(note(19 + k) * 2, 0.25, 'triangle', 0.025, i * 0.035); });
+  },
   era() {
     [0, 4, 7, 10, 14].forEach((k, i) => this.tone(note(6 + k), 0.45, 'triangle', 0.085, i * 0.075));
   },

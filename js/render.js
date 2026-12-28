@@ -276,6 +276,19 @@ export class Renderer {
       g.fillText('COMBO ×' + eng.fever, cx, cy + 4);
       g.restore();
     }
+    // Floating Prism Target (v7)
+    const pr = eng.prism; if (pr) {
+      const pulse = 1 + Math.sin(t * 4) * 0.06, R0 = pr.r * pulse;
+      const gl = g.createRadialGradient(pr.x, pr.y, 2, pr.x, pr.y, R0 * 2.2); gl.addColorStop(0, 'rgba(160,240,255,.28)'); gl.addColorStop(1, 'rgba(160,240,255,0)');
+      g.fillStyle = gl; g.beginPath(); g.arc(pr.x, pr.y, R0 * 2.2, 0, TAU); g.fill();
+      g.save(); g.translate(pr.x, pr.y); g.rotate(t * 0.8);
+      g.beginPath(); g.moveTo(0, -R0); g.lineTo(R0 * 0.72, 0); g.lineTo(0, R0); g.lineTo(-R0 * 0.72, 0); g.closePath();
+      const pg = g.createLinearGradient(-R0, -R0, R0, R0); pg.addColorStop(0, 'rgba(190,250,255,.55)'); pg.addColorStop(0.5, 'rgba(150,170,255,.28)'); pg.addColorStop(1, 'rgba(255,170,240,.5)');
+      g.fillStyle = pg; g.fill(); g.strokeStyle = 'rgba(220,250,255,.9)'; g.lineWidth = 1.6; g.stroke();
+      g.beginPath(); g.moveTo(0, -R0); g.lineTo(0, R0); g.moveTo(-R0 * 0.72, 0); g.lineTo(R0 * 0.72, 0); g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1; g.stroke();
+      g.restore();
+      g.strokeStyle = 'rgba(200,245,255,.35)'; g.lineWidth = 1; g.setLineDash([3, 5]); g.beginPath(); g.ellipse(pr.x, pr.y, R0 * 1.55, R0 * 0.55, -0.4, 0, TAU); g.stroke(); g.setLineDash([]);
+    }
     // zlatý žeton
     const gd = eng.gold; if (gd) { const pr = 1 + Math.sin(t * 8) * 0.12; const gr = g.createRadialGradient(gd.x, gd.y, 2, gd.x, gd.y, 34 * pr); gr.addColorStop(0, 'rgba(255,240,120,1)'); gr.addColorStop(0.35, 'rgba(255,200,40,.7)'); gr.addColorStop(1, 'rgba(255,180,0,0)'); g.fillStyle = gr; g.beginPath(); g.arc(gd.x, gd.y, 34 * pr, 0, TAU); g.fill(); g.fillStyle = '#7a4a00'; g.font = `900 ${22 * pr}px system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('★', gd.x, gd.y + 1); }
     // kruhové vlny

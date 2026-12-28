@@ -33,7 +33,7 @@ export class Engine {
     this.mach = buildMachine(MACHINES[m], this.stretch(MACHINES[m]));
     this.w = new World(this.mach);
     this.w.on = (t, a, b, c, d, e, f) => this.onW(t, a, b, c, d, e, f);
-    this.merges.length = 0; this.gold = null; this.resT = 0; this.w.resOn = false; this.ringCombo = 0; this.ringComboT = 0; this.fever = 0; this.feverT = 0; this.amT = 0; this.asT = 0;
+    this.merges.length = 0; this.gold = null; this.prism = null; this.prismT = 10; this.resT = 0; this.w.resOn = false; this.ringCombo = 0; this.ringComboT = 0; this.fever = 0; this.feverT = 0; this.amT = 0; this.asT = 0;
     if (m > s.best) s.best = m;
     const bt = this.mach.bt;
     if (fresh) {
@@ -350,6 +350,20 @@ export class Engine {
       }
     }
     const ml = this.ul('magnet'); if (ml) { const cs = w.coins, F = 90 + 60 * ml; for (let i = 0; i < cs.length; i++) { const p = cs[i]; if (p.mg) continue; for (let j = i + 1; j < cs.length; j++) { const q = cs[j]; if (q.mg || q.t !== p.t) continue; const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy); if (d > 4 && d < 140) { const f = F * dt / d; p.vx += dx * f; p.vy += dy * f; q.vx -= dx * f; q.vy -= dy * f; } } } }
+    // Floating Prism Target (v7)
+    if (this.prism) {
+      const pr = this.prism, v = this.mach.view; pr.t += dt;
+      pr.x += pr.vx * dt; pr.y = pr.y0 + Math.sin(pr.t * 1.6) * 26;
+      if (pr.t > 11 || pr.x < v.x - 40 || pr.x > v.x + v.w + 40) { this.prism = null; this.prismT = 14 + Math.random() * 6; }
+      else for (const c of w.coins) {
+        if (c.mg) continue;
+        if (Math.hypot(c.x - pr.x, c.y - pr.y) < pr.r + c.r) {
+          this.prism = null; this.prismT = 14 + Math.random() * 6;
+          const val = this.coinVal(c) * 3; this.chargeRes(22); s.st.prisms = (s.st.prisms || 0) + 1;
+          this.earn(val, pr.x, pr.y, 'prism', c, false, 0); this.H('prism', pr.x, pr.y, val, c); break;
+        }
+      }
+    } else if (s.m >= 1 || s.playT > 25) { this.prismT -= dt; if (this.prismT <= 0) { const v = this.mach.view, d = Math.random() < 0.5 ? 1 : -1; const y0 = v.y + v.h * (0.28 + Math.random() * 0.3); this.prism = { x: d > 0 ? v.x - 24 : v.x + v.w + 24, y0, y: y0, vx: d * 34, t: 0, r: 20 }; this.H('prismspawn'); } }
     if (this.gold) { const g = this.gold; g.t += dt; g.x = g.x0 + g.dir * g.t * 50; g.y = g.y0 + Math.sin(g.t * 2.2) * 40; if (g.t > 9) this.gold = null; }
     else if (s.m >= 1 || s.playT > 90) { s.goldT -= dt; if (s.goldT <= 0) { s.goldT = this.goldInt * (0.7 + Math.random() * 0.6); const v = this.mach.view, d = Math.random() < 0.5 ? 1 : -1; this.gold = { x0: d > 0 ? v.x - 20 : v.x + v.w + 20, y0: v.y + v.h * (0.3 + Math.random() * 0.3), dir: d, t: 0, x: 0, y: 0 }; this.H('goldspawn'); } }
     this.rateT += dt; if (this.rateT >= 1) { const r = this.rateAcc / this.rateT; s.rate = s.rate ? s.rate * 0.9 + r * 0.1 : r; this.rateAcc = 0; this.rateT = 0; }

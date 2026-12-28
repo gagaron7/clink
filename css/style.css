@@ -314,3 +314,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-
 .rs .ic{width:16px;height:16px;color:var(--acc)}
 .rs b{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--t1)}
 .rs i{font-style:normal;font-size:10px;font-weight:600;color:var(--t2);white-space:nowrap}
+/* v7.0: Clink! brand */
+.brand{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:14px;color:var(--acc)}
+.brand svg{width:34px;height:34px}
+.brand b{font-size:24px;font-weight:700;letter-spacing:-.03em;background:linear-gradient(120deg,#e8f4ff,var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
