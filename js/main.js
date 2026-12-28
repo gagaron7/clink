@@ -96,6 +96,8 @@ H.merge = (c, t, combo, isNew, manual) => {
 };
 H.addcoin = (c) => { audio.coin(); if (c) R.ring(c.x, c.y, '#bfe6ff', 30); };
 H.prism = (x, y, val, c) => { audio.prism(); buzz([8, 20, 10]); R.burst(x, y, '#bff6ff', 34, 260, 0.8); R.burst(x, y, '#ffb8f0', 14, 180, 0.6); R.ring(x, y, '#bff6ff', 80); R.kick(4); R.popBudget++; R.pop(x, y - 16, '+' + money(val), 17, '#bff6ff'); };
+H.surge = () => { audio.era(); buzz([10, 20, 10]); banner('SOLAR SURGE · 2× RINGS', 'spark', 2400); R.ring(eng.mach.view.x + eng.mach.view.w / 2, eng.mach.view.y + eng.mach.view.h / 2, '#ffc65c', 220); };
+H.surgeend = () => {};
 H.prismspawn = () => { banner('Prism drifting in — hit it with a coin', 'spark', 2000); };
 H.golden = (c) => { R.ring(c.x, c.y, '#ffd25c', 46); R.burst(c.x, c.y, '#ffd25c', 16, 160, 0.6); R.popBudget++; R.pop(c.x, c.y - 14, 'GOLDEN ×3', 14, '#ffd25c'); buzz(8); };
 H.chain = (c) => { R.ring(c.x, c.y, '#ff8be8', 60); R.popBudget++; R.pop(c.x, c.y - 16, 'CHAIN!', 15, '#ff8be8'); };
@@ -176,7 +178,12 @@ press($('#btree'), () => openSheet('up'));
 press($('#bmenu'), () => toggleRadial());
 $('#bnext').addEventListener('click', () => { audio.init(); goNext(); });
 $('#gring').addEventListener('click', () => { audio.init(); openSheet('road'); });
-$('#cv').addEventListener('pointerdown', (e) => { audio.init(); const r = $('#cv').getBoundingClientRect(); const [x, y] = R.toWorld(e.clientX - r.left, e.clientY - r.top); eng.tapGold(x, y); });
+// Drop Sightline (v7.1): touch & drag anywhere in the arena to aim where the next coin drops
+let aimHold = false, aimClear = 0;
+function aimAt(e) { const r = $('#cv').getBoundingClientRect(); const [x] = R.toWorld(e.clientX - r.left, e.clientY - r.top); const v = eng.mach.view, sp = eng.mach.spawn; const lim = eng.mach.rad ? 70 : v.w / 2 - 26; eng.aimX = clamp(x, sp.x - lim, sp.x + lim); }
+$('#cv').addEventListener('pointerdown', (e) => { audio.init(); const r = $('#cv').getBoundingClientRect(); const [x, y] = R.toWorld(e.clientX - r.left, e.clientY - r.top); if (eng.tapGold(x, y)) return; aimHold = true; clearTimeout(aimClear); aimAt(e); });
+$('#cv').addEventListener('pointermove', (e) => { if (aimHold) aimAt(e); });
+for (const n of ['pointerup', 'pointercancel', 'pointerleave']) $('#cv').addEventListener(n, () => { if (!aimHold) return; aimHold = false; clearTimeout(aimClear); aimClear = setTimeout(() => { eng.aimX = null; }, 6000); });
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 ['gesturestart', 'gesturechange'].forEach((n) => document.addEventListener(n, (e) => e.preventDefault()));
 
@@ -275,7 +282,7 @@ function sheetBuild() {
       <button class="tile" data-s="full">${ic('full')}<b>Fullscreen</b></button>
       <button class="tile" data-s="hint">${ic('next')}<b>Home screen</b></button>
       <button class="tile warn" data-s="reset"><i class="fill"></i>${ic('trash')}<b>Hold = reset</b></button>
-    </div><div class="rstats"><div class="rs">${ic('merge')}<b>${state.st.merges || 0}</b><i>Merges</i></div><div class="rs">${ic('combo')}<b>${state.st.bestCombo || 0}×</b><i>Best Combo</i></div><div class="rs">${ic('ring')}<b>${state.st.rings || 0}</b><i>Rings</i></div><div class="rs">${ic('gcoin')}<b>${state.chalDone || 0}</b><i>Challenges</i></div></div><div class="ver">Clink! 7.0 · works offline · saved in your browser</div>`;
+    </div><div class="rstats"><div class="rs">${ic('merge')}<b>${state.st.merges || 0}</b><i>Merges</i></div><div class="rs">${ic('combo')}<b>${state.st.bestCombo || 0}×</b><i>Best Combo</i></div><div class="rs">${ic('ring')}<b>${state.st.rings || 0}</b><i>Rings</i></div><div class="rs">${ic('gcoin')}<b>${state.chalDone || 0}</b><i>Challenges</i></div></div><div class="ver">Clink! 7.1 · works offline · saved in your browser</div>`;
   }
   sheetTitle();
 }
@@ -525,6 +532,14 @@ function hud(dt) {
   $('#rate').innerHTML = '<i class="dot"></i>+' + money(s.rate) + '/s';
   const er = ERAS[s.era || 0];
   const ee = $('#era'); if (ee) { const eh = `<i style="background:${er.col};box-shadow:0 0 8px ${er.col}"></i>${er.name}`; if (ee.dataset.h !== eh) { ee.dataset.h = eh; ee.innerHTML = eh; } }
+  // Smelt & Era progress lines
+  const pg = $('#pgs'); if (pg) {
+    const raw = eng.coresRaw(), cg = Math.floor(raw), sp = state.best >= 2 || state.prest ? raw - cg : clamp(s.m / 3, 0, 1);
+    const ep = eng.eraProg;
+    $('#pg-s').style.width = (sp * 100).toFixed(1) + '%'; $('#pg-e').style.width = (ep.p * 100).toFixed(1) + '%';
+    const st = (state.best >= 2 || state.prest) ? '+' + cg + ' ◆' : 'M04'; if ($('#pg-sl').textContent !== st) $('#pg-sl').textContent = st;
+    const et = ep.e >= ERAS.length - 1 ? 'MAX' : ERAS[ep.e + 1].name.replace(' Era', ''); if ($('#pg-el').textContent !== et) $('#pg-el').textContent = et;
+  }
   // Orbital Challenge pill
   const ch = eng.challenge, ci = $('#ch-ic'), ct2 = $('#ch-t'), cp = $('#ch-p'), cf = $('#ch-f');
   if (ci && ct2 && cp && cf) {
@@ -558,7 +573,8 @@ function hud(dt) {
   const mt = $('#mtag'), mtt = pair ? '×3' : ''; if (mt.textContent !== mtt) mt.textContent = mtt; mt.style.display = pair ? '' : 'none';
   setOrb($('#bpad'), '#ppad', pc, okp, pmax ? 'MAX' : null, rec === 'p');
   const pt = $('#ptag'), ptt = s.padsN + '/' + eng.padMax; if (pt.textContent !== ptt) pt.textContent = ptt;
-  if (eng.resT > 0) banner('Resonance ×' + eng.resMul.toFixed(1) + ' · ' + Math.ceil(eng.resT) + ' s', 'res', 350);
+  if (eng.surge > 0 && eng.resT <= 0) banner('SOLAR SURGE · 2× RINGS · ' + Math.ceil(eng.surge) + ' s', 'spark', 350);
+  else if (eng.resT > 0) banner('Resonance ×' + eng.resMul.toFixed(1) + ' · ' + Math.ceil(eng.resT) + ' s', 'res', 350);
   else if (eng.frenzy > 0) banner('Frenzy ×3 · ' + Math.ceil(eng.frenzy) + 's', 'spark', 400);
   const anyUp = UPS.some((u) => eng.upState(u.id) === 'ok');
   $('#btree').classList.toggle('dot', anyUp);

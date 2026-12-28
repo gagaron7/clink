@@ -43,3 +43,8 @@ Idle hra pro mobil (HTML5 PWA, bez buildu). Mince se odrážejí v šachtě, ka�
 - Vlastní SVG ikony (`js/icons.js`), písmo Space Grotesk (OFL, `fonts/`).
 - Strom vylepšení i Přetavení jako graf hexagonů s pan/zoom; klepnutí = detail, druhé klepnutí/podržení = koupit.
 - Místo modálních oken celoobrazovkové scény, sheety se zavírají tažením dolů, haptika přes `navigator.vibrate`.
+
+## 7.1
+- Drop Sightline: touch & drag in the arena to aim the next coin drop (dashed line + impact dot).
+- Solar Surge: every 35–45 s, 8 s of 2× Multiplier Rings and livelier Prism Targets.
+- Smelt & Era progress lines in the HUD.

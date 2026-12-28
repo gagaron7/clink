@@ -33,7 +33,7 @@ export class Engine {
     this.mach = buildMachine(MACHINES[m], this.stretch(MACHINES[m]));
     this.w = new World(this.mach);
     this.w.on = (t, a, b, c, d, e, f) => this.onW(t, a, b, c, d, e, f);
-    this.merges.length = 0; this.gold = null; this.prism = null; this.prismT = 10; this.resT = 0; this.w.resOn = false; this.ringCombo = 0; this.ringComboT = 0; this.fever = 0; this.feverT = 0; this.amT = 0; this.asT = 0;
+    this.merges.length = 0; this.gold = null; this.prism = null; this.prismT = 10; this.surge = 0; this.surgeT = 38; this.aimX = null; this.resT = 0; this.w.resOn = false; this.ringCombo = 0; this.ringComboT = 0; this.fever = 0; this.feverT = 0; this.amT = 0; this.asT = 0;
     if (m > s.best) s.best = m;
     const bt = this.mach.bt;
     if (fresh) {
@@ -67,7 +67,8 @@ export class Engine {
     this.w.gravMul = 1 + 0.08 * this.ul('drop') + 0.06 * this.ml('mdrop');
   }
   get ringCount() { return Math.min(3, 1 + (this.ul('ring') >= 2 ? 1 : 0) + this.ml('mring')); }
-  get ringMul() { return 2 + 0.5 * this.ul('ring'); }
+  get ringMul() { return (2 + 0.5 * this.ul('ring')) * (this.surge > 0 ? 2 : 1); }
+  get eraProg() { const top = this.w.coins.reduce((a, c) => Math.max(a, c.t), this.bt); const e = eraOf(top); if (e >= ERAS.length - 1) return { e, p: 1 }; const a = ERAS[e].minT, b = ERAS[e + 1].minT; return { e, p: Math.min(1, (top - a + 1) / (b - a + 1)) }; }
   get resDur() { return 6 + 1.5 * this.ul('res'); }
   get resMul() { return 2 + 0.3 * this.ul('res') + 0.15 * this.ml('mres'); }
   get resChargeRate() { return 1 + 0.15 * this.ml('mres') + 0.15 * this.ul('cwin'); }
@@ -214,7 +215,7 @@ export class Engine {
     if (this.count >= this.cap && !free) return false;
     if (!free) { const cost = this.coinCost(); if (s.cash < cost) return false; s.cash -= cost; s.bought++; s.buys++; }
     const t = this.ml('mtier') && this.bt < MAXT && Math.random() < 0.12 * this.ml('mtier') ? this.bt + 1 : this.bt;
-    const c = w.spawn(t, this.mach.spawn.x + (Math.random() - 0.5) * 24, this.mach.spawn.y, (Math.random() - 0.5) * 80, 40);
+    const ax = this.aimX, c = w.spawn(t, ax != null ? ax : this.mach.spawn.x + (Math.random() - 0.5) * 24, this.mach.spawn.y, ax != null ? 0 : (Math.random() - 0.5) * 80, 40);
     this.rollGold(c); this.noteDisc(t); this.syncEra(true); this.H('addcoin', c); return true;
   }
   rollGold(c) { if (c && !c.gold && Math.random() < 0.07 * this.ul('golden')) { c.gold = true; this.H('golden', c); } }
@@ -266,12 +267,13 @@ export class Engine {
   }
   buyMeta(id) { if (this.metaCan(id) !== 'ok') return false; this.s.cores -= this.metaCostOf(id); this.s.meta[id] = this.ml(id) + 1; if (id === 'mring') this.syncRings(); if (id === 'mdrop') this.applyFlow(); this.H('buymeta', id); return true; }
 
-  coresGain() {
+  coresGain() { return Math.floor(this.coresRaw()); }
+  coresRaw() {
     const s = this.s; let g = 0;
     for (let k = 0; k < MACHINES.length; k++) if (s.done[k] || (k < this.ml('skip') && k < s.m)) g += Math.pow(k + 1, 1.5);
     if (this.mach.endless) g += s.stage * 20 + 20 * Math.min(1, s.prog / this.goal);
     else g += Math.pow(s.m + 1, 1.5) * Math.min(0.9, s.prog / this.goal) * 0.5;
-    return Math.floor(g);
+    return g;
   }
   canPrestige() { return this.s.best >= 3 && this.coresGain() >= 5; }
   prestige() {
@@ -350,10 +352,13 @@ export class Engine {
       }
     }
     const ml = this.ul('magnet'); if (ml) { const cs = w.coins, F = 90 + 60 * ml; for (let i = 0; i < cs.length; i++) { const p = cs[i]; if (p.mg) continue; for (let j = i + 1; j < cs.length; j++) { const q = cs[j]; if (q.mg || q.t !== p.t) continue; const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy); if (d > 4 && d < 140) { const f = F * dt / d; p.vx += dx * f; p.vy += dy * f; q.vx -= dx * f; q.vy -= dy * f; } } } }
+    // Solar Surge (v7.1): 8 s of 2x ring payout every ~35-45 s
+    if (this.surge > 0) { this.surge -= dt; if (this.surge <= 0) { this.surge = 0; this.H('surgeend'); } }
+    else { this.surgeT -= dt; if (this.surgeT <= 0) { this.surge = 8; this.surgeT = 35 + Math.random() * 10; s.st.surges = (s.st.surges || 0) + 1; this.H('surge'); } }
     // Floating Prism Target (v7)
     if (this.prism) {
       const pr = this.prism, v = this.mach.view; pr.t += dt;
-      pr.x += pr.vx * dt; pr.y = pr.y0 + Math.sin(pr.t * 1.6) * 26;
+      pr.x += pr.vx * dt * (this.surge > 0 ? 1.7 : 1); pr.y = pr.y0 + Math.sin(pr.t * 1.6) * 26;
       if (pr.t > 11 || pr.x < v.x - 40 || pr.x > v.x + v.w + 40) { this.prism = null; this.prismT = 14 + Math.random() * 6; }
       else for (const c of w.coins) {
         if (c.mg) continue;

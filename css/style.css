@@ -318,3 +318,12 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-
 .brand{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:14px;color:var(--acc)}
 .brand svg{width:34px;height:34px}
 .brand b{font-size:24px;font-weight:700;letter-spacing:-.03em;background:linear-gradient(120deg,#e8f4ff,var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* v7.1: Smelt & Era progress lines */
+#pgs{margin-top:6px;display:flex;flex-direction:column;gap:5px;width:78px}
+.pg{display:flex;align-items:center;gap:5px;font-size:10px;font-weight:600;color:var(--t2)}
+.pg .ic{width:11px;height:11px;color:var(--gold)}
+.pg .pb{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}
+.pg .pb i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),#ff8be8);transition:width .3s}
+.pg .pb i.e{background:linear-gradient(90deg,var(--mint),var(--acc))}
+.pg b{display:none;min-width:44px;font-weight:700;color:var(--t1);font-variant-numeric:tabular-nums;white-space:nowrap}

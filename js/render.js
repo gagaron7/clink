@@ -180,6 +180,18 @@ export class Renderer {
       for (let j = 0; j < 4; j++) { g.strokeStyle = `hsla(${280 + j * 20},90%,65%,${0.5 - j * 0.1})`; g.lineWidth = 5 - j; g.beginPath(); g.ellipse(H.x, H.y, 38 + j * 12, 14 + j * 4, t * (0.6 - j * 0.1), t, t + 4.4); g.stroke(); }
       g.fillStyle = '#000'; g.shadowColor = '#c46bff'; g.shadowBlur = 18; g.beginPath(); g.arc(H.x, H.y, H.r, 0, TAU); g.fill(); g.shadowBlur = 0;
     }
+    // Solar Surge golden tint (v7.1)
+    if (eng.surge > 0) { const v = m.view, k = Math.min(1, eng.surge / 1.2, (8 - eng.surge) / 0.8 + 0.2); const sg = g.createRadialGradient(v.x + v.w / 2, v.y, 20, v.x + v.w / 2, v.y + v.h / 2, v.w); sg.addColorStop(0, `rgba(255,198,92,${0.22 * k})`); sg.addColorStop(1, 'rgba(255,170,60,0)'); g.fillStyle = sg; g.fillRect(v.x - 40, v.y - 40, v.w + 80, v.h + 80); }
+    // Drop Sightline (v7.1)
+    if (eng.aimX != null) {
+      const x = eng.aimX, y0 = m.spawn.y; let yi = m.view.y + m.view.h;
+      for (const s2 of w.segs.concat(w.pads.map((p) => [p.x1, p.y1, p.x2, p.y2]))) { const [x1, y1, x2, y2] = s2; if ((x1 - x) * (x2 - x) <= 0 && x1 !== x2) { const yy = y1 + (y2 - y1) * (x - x1) / (x2 - x1); if (yy > y0 + 6 && yy < yi) yi = yy; } }
+      for (const c of w.coins) if (Math.abs(c.x - x) < c.r && c.y > y0 + 6 && c.y - c.r < yi) yi = c.y - c.r;
+      g.save(); g.strokeStyle = 'rgba(230,246,255,.8)'; g.lineWidth = 1.6; g.setLineDash([3, 6]); g.lineDashOffset = -t * 30;
+      g.beginPath(); g.moveTo(x, y0); g.lineTo(x, yi); g.stroke(); g.setLineDash([]);
+      g.fillStyle = '#e8f6ff'; g.globalAlpha = 0.85; g.beginPath(); g.arc(x, yi, 3.2, 0, TAU); g.fill();
+      g.globalAlpha = 0.4; g.strokeStyle = '#e8f6ff'; g.beginPath(); g.arc(x, yi, 7 + Math.sin(t * 6) * 1.5, 0, TAU); g.stroke(); g.restore();
+    }
     // dynamické orbitální prstence (v6)
     for (const rg of (eng.rings || [])) {
       const rr = rg.r + 4 * eng.ul('ring'), fl = rg.flash || 0;

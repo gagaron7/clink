@@ -14,13 +14,13 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="preload" href="fonts/sg-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=7.0">
+<link rel="stylesheet" href="css/style.css?v=7.1">
 </head>
 <body>
 <div id="app">
   <canvas id="cv"></canvas>
   <header id="hud">
-    <div id="cashbox"><div id="cash">$0</div><div id="rate">+0/s</div><div id="era"></div></div>
+    <div id="cashbox"><div id="cash">$0</div><div id="rate">+0/s</div><div id="era"></div><div id="pgs"><div class="pg" title="Smelt"><svg class="ic" viewBox="0 0 24 24"><use href="#i-core"/></svg><div class="pb"><i id="pg-s"></i></div><b id="pg-sl"></b></div><div class="pg" title="Era"><svg class="ic" viewBox="0 0 24 24"><use href="#i-orbit"/></svg><div class="pb"><i id="pg-e" class="e"></i></div><b id="pg-el"></b></div></div></div>
     <div id="hudr">
       <button id="bres" aria-label="Resonance">
         <svg viewBox="0 0 52 52"><circle class="tr" cx="26" cy="26" r="22"/><circle id="rprog" class="pr" cx="26" cy="26" r="22" pathLength="100"/></svg>
@@ -50,6 +50,6 @@
   <section id="stage" class="off"><div class="st-in" id="st-in"></div></section>
   <div id="toast"></div>
 </div>
-<script type="module" src="js/main.js?v=7.0"></script>
+<script type="module" src="js/main.js?v=7.1"></script>
 </body>
 </html>
