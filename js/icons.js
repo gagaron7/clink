@@ -1,5 +1,11 @@
 // Cinkot – vlastní ikonografie: mřížka 24, tah 1.8, kulaté konce; .d = jemná výplň, .f = plná výplň
 const P = {
+  'r-prism': '<path d="M12 3l7 8-7 10-7-10z" class="d"/><path d="M5 11h14M12 3l-3 8 3 10 3-10z"/>',
+  'r-surge': '<circle cx="12" cy="12" r="4" class="d"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
+  'r-ring': '<ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(-25 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(25 12 12)"/><circle cx="12" cy="12" r="1.8" class="f"/>',
+  'r-alch': '<path d="M9.5 3h5M10.5 3v5.5L5 18.5A1.8 1.8 0 0 0 6.6 21h10.8a1.8 1.8 0 0 0 1.6-2.5L13.5 8.5V3"/><path d="M7.3 15h9.4l1.6 3.5H5.7z" class="d"/>',
+  'r-combo': '<path d="M3 17l4.5-5 3.5 3 6-8"/><path d="M14 7h3.5v3.5"/><circle cx="19" cy="18" r="2" class="f"/>',
+  'r-res': '<circle cx="12" cy="12" r="3" class="f"/><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5a9.5 9.5 0 0 1 9.5 9.5M12 21.5A9.5 9.5 0 0 1 2.5 12" stroke-dasharray="2 3"/>',
   coin: '<circle cx="12" cy="12" r="8" class="d"/><path d="M12 8.5v7M8.5 12h7"/>',
   merge: '<circle cx="6" cy="6.5" r="2.8"/><circle cx="6" cy="17.5" r="2.8"/><path d="M8.8 6.5c4 0 3.6 5.5 7.2 5.5M8.8 17.5c4 0 3.6-5.5 7.2-5.5"/><circle cx="18.6" cy="12" r="2.6" class="d"/>',
   pad: '<rect x="3" y="15.5" width="18" height="3.6" rx="1.8" class="d"/><path d="M5.5 12c1.8-5.5 4.2-5.5 6 0M12.5 12c1.4-3.6 2.8-3.6 4.2 0"/>',

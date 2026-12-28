@@ -1,5 +1,5 @@
 // Cinkot v6 – herní logika bez DOM (prohlížeč i headless simulace)
-import { MACHINES, TIERS, MAXT, UPS, META, ERAS, eraOf, CHALLENGES, metaCost, goalOf, machScale, buildMachine, VK, REMOVED_UPS, REMOVED_META } from './data.js';
+import { MACHINES, TIERS, MAXT, UPS, META, ERAS, eraOf, RELICS, CHALLENGES, metaCost, goalOf, machScale, buildMachine, VK, REMOVED_UPS, REMOVED_META } from './data.js';
 import { World } from './physics.js';
 
 export const DT = 1 / 120;
@@ -12,7 +12,7 @@ export function newState() {
     v: 6, m: 0, best: 0, cash: 0, prog: 0, stage: 0, done: {}, up: {}, padsN: 0, coins: [], disc: [], resCharge: 0, era: 0, chalIdx: 0, chalProg: 0, chalDone: 0,
     bought: 0, merged: 0, ms: 0, buys: 0,
     cores: 0, life: 0, meta: {}, prest: 0, rate: 0, ts: Date.now(), playT: 0, goldT: 40,
-    set: { snd: 1, shake: 1 }, seen: {}, st: { hits: 0, merges: 0, gold: 0, taps: 0, rings: 0, bestCombo: 0 }, fresh: 1, tut: 0,
+    set: { snd: 1, shake: 1, hap: 1 }, relics: {}, seen: {}, st: { hits: 0, merges: 0, gold: 0, taps: 0, rings: 0, bestCombo: 0 }, fresh: 1, tut: 0,
   };
 }
 
@@ -67,13 +67,20 @@ export class Engine {
     this.w.gravMul = 1 + 0.08 * this.ul('drop') + 0.06 * this.ml('mdrop');
   }
   get ringCount() { return Math.min(3, 1 + (this.ul('ring') >= 2 ? 1 : 0) + this.ml('mring')); }
-  get ringMul() { return (2 + 0.5 * this.ul('ring')) * (this.surge > 0 ? 2 : 1); }
+  rl(id) { return this.s.relics && this.s.relics[id] ? 1 : 0; }
+  relicProg(r) { return Math.min(r.goal, (this.s.st && this.s.st[r.stat]) || 0); }
+  checkRelics() {
+    const s = this.s; if (!s.relics) s.relics = {};
+    for (const r of RELICS) if (!s.relics[r.id] && this.relicProg(r) >= r.goal) { s.relics[r.id] = Date.now(); this.H('relic', r); }
+  }
+  get ringMul() { return (2 + 0.5 * this.ul('ring')) * (this.surge > 0 ? 2 : 1) * (1 + 0.08 * this.rl('ring')); }
+  get mergeMul() { return 1 + 0.05 * this.rl('alch'); }
   get eraProg() { const top = this.w.coins.reduce((a, c) => Math.max(a, c.t), this.bt); const e = eraOf(top); if (e >= ERAS.length - 1) return { e, p: 1 }; const a = ERAS[e].minT, b = ERAS[e + 1].minT; return { e, p: Math.min(1, (top - a + 1) / (b - a + 1)) }; }
   get resDur() { return 6 + 1.5 * this.ul('res'); }
   get resMul() { return 2 + 0.3 * this.ul('res') + 0.15 * this.ml('mres'); }
-  get resChargeRate() { return 1 + 0.15 * this.ml('mres') + 0.15 * this.ul('cwin'); }
-  get comboWin() { return 0.7 + 0.3 * this.ul('cwin'); }
-  get feverWin() { return 2.2 + 0.3 * this.ul('cwin'); }
+  get resChargeRate() { return (1 + 0.15 * this.ml('mres') + 0.15 * this.ul('cwin')) * (1 + 0.1 * this.rl('res')); }
+  get comboWin() { return 0.7 + 0.3 * this.ul('cwin') + 0.25 * this.rl('combo'); }
+  get feverWin() { return 2.2 + 0.3 * this.ul('cwin') + 0.25 * this.rl('combo'); }
   syncRings() {
     const n = this.ringCount, v = this.mach.view, cx = v.x + v.w / 2;
     const ys = [0.34, 0.58, 0.46];
@@ -94,7 +101,7 @@ export class Engine {
   canResonance() { return (this.s.resCharge || 0) >= 100 && this.resT <= 0; }
   activateResonance() {
     if (!this.canResonance()) return false;
-    this.s.resCharge = 0; this.resT = this.resDur; this.w.resOn = true;
+    this.s.resCharge = 0; this.resT = this.resDur; this.w.resOn = true; this.s.st.resN = (this.s.st.resN || 0) + 1; this.checkRelics();
     this.bumpChal('res', 1); this.H('resonance', this.resT); return true;
   }
   get challenge() {
@@ -123,7 +130,7 @@ export class Engine {
   }
   bumpFever(n = 1) {
     this.fever = Math.min(30, this.fever + n);
-    if (this.fever > (this.s.st.bestCombo || 0)) this.s.st.bestCombo = this.fever;
+    if (this.fever > (this.s.st.bestCombo || 0)) { this.s.st.bestCombo = this.fever; this.checkRelics(); }
     this.feverT = this.feverWin;
     this.bumpChal('combo', this.fever);
   }
@@ -225,7 +232,7 @@ export class Engine {
     if (!b) return; c.mg = b.mg = true; this.s.st.merges++;
     this.merges.push({ a: c, b, t: c.t, k: 0, ax: c.x, ay: c.y, bx: b.x, by: b.y, manual: false, chain: true }); this.H('chain', c);
   }
-  noteDisc(t) { const s = this.s; if (!s.disc[t]) { s.disc[t] = 1; this.H('discover', t); } }
+  noteDisc(t) { const s = this.s; if (t + 1 > (s.st.maxTier || 0)) { s.st.maxTier = t + 1; this.checkRelics(); } if (!s.disc[t]) { s.disc[t] = 1; this.H('discover', t); } }
   findPair(low = false) {
     const by = {};
     for (const c of this.w.coins) if (!c.mg && c.t < MAXT) (by[c.t] = by[c.t] || []).push(c);
@@ -315,7 +322,7 @@ export class Engine {
           c.rcd = 0.65; c.rt = 1.8; rg.flash = 1;
           this.ringComboT = 2.4; this.ringCombo = Math.min(12, this.ringCombo + 1);
           const v = this.coinVal(c) * this.ringMul * this.zoneMul * (1 + 0.08 * (this.ringCombo - 1));
-          this.s.st.rings = (this.s.st.rings || 0) + 1; this.chargeRes(6); this.bumpFever(2); this.bumpChal('ring', 1);
+          this.s.st.rings = (this.s.st.rings || 0) + 1; this.checkRelics(); this.chargeRes(6); this.bumpFever(2); this.bumpChal('ring', 1);
           this.earn(v, rg.x, rg.y, 'ring', c, false, this.ringCombo);
           this.H('ringpass', c, rg, v, this.ringCombo);
         }
@@ -331,17 +338,18 @@ export class Engine {
         const nt = q.t + 1, c = w.spawn(nt, mx, my, (Math.random() - 0.5) * 120, -260);
         if (q.a.gold || q.b.gold) c.gold = true; else this.rollGold(c);
         const isNew = !s.disc[nt]; this.noteDisc(nt); this.syncEra(true); this.bumpChal('tier', nt + 1);
+        if (this.rl('alch')) { const mb = this.coinVal(c) * 0.5 * this.mergeMul - this.coinVal(c) * 0.5; this.earn(mb, mx, my, 'merge', c, false, 0); }
         if (q.manual) {
           this.bumpFever(2); this.bumpChal('merge', 1);
           this.chargeRes(14);
           if (this.resT > 0) {
-            const rb = this.coinVal(c) * (3 + this.ul('res'));
+            const rb = this.coinVal(c) * (3 + this.ul('res')) * this.mergeMul;
             this.earn(rb, c.x, c.y, 'res', c, false, 0);
             this.H('resmerge', c, rb);
           }
           const sl = this.ul('spark');
           if (sl > 0) {
-            const sb = this.coinVal(c) * (1.2 + 0.8 * sl);
+            const sb = this.coinVal(c) * (1.2 + 0.8 * sl) * this.mergeMul;
             this.chargeRes(4 + sl * 2);
             this.earn(sb, c.x, c.y, 'spark', c, false, 0);
             this.H('spark', c, sb, 3 + sl * 2);
@@ -354,7 +362,7 @@ export class Engine {
     const ml = this.ul('magnet'); if (ml) { const cs = w.coins, F = 90 + 60 * ml; for (let i = 0; i < cs.length; i++) { const p = cs[i]; if (p.mg) continue; for (let j = i + 1; j < cs.length; j++) { const q = cs[j]; if (q.mg || q.t !== p.t) continue; const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy); if (d > 4 && d < 140) { const f = F * dt / d; p.vx += dx * f; p.vy += dy * f; q.vx -= dx * f; q.vy -= dy * f; } } } }
     // Solar Surge (v7.1): 8 s of 2x ring payout every ~35-45 s
     if (this.surge > 0) { this.surge -= dt; if (this.surge <= 0) { this.surge = 0; this.H('surgeend'); } }
-    else { this.surgeT -= dt; if (this.surgeT <= 0) { this.surge = 8; this.surgeT = 35 + Math.random() * 10; s.st.surges = (s.st.surges || 0) + 1; this.H('surge'); } }
+    else { this.surgeT -= dt; if (this.surgeT <= 0) { this.surge = this.surgeMax = 8 + 2 * this.rl('surge'); this.surgeT = 35 + Math.random() * 10; s.st.surges = (s.st.surges || 0) + 1; this.H('surge'); this.checkRelics(); } }
     // Floating Prism Target (v7)
     if (this.prism) {
       const pr = this.prism, v = this.mach.view; pr.t += dt;
@@ -364,7 +372,7 @@ export class Engine {
         if (c.mg) continue;
         if (Math.hypot(c.x - pr.x, c.y - pr.y) < pr.r + c.r) {
           this.prism = null; this.prismT = 14 + Math.random() * 6;
-          const val = this.coinVal(c) * 3; this.chargeRes(22); s.st.prisms = (s.st.prisms || 0) + 1;
+          const val = this.coinVal(c) * 3 * (1 + 0.1 * this.rl('prism')); this.chargeRes(22); s.st.prisms = (s.st.prisms || 0) + 1; this.checkRelics();
           this.earn(val, pr.x, pr.y, 'prism', c, false, 0); this.H('prism', pr.x, pr.y, val, c); break;
         }
       }
@@ -385,7 +393,8 @@ export function loadState(raw) {
     try {
       const o = JSON.parse(raw);
       if (o && o.v >= 2 && o.v <= 6) {
-        Object.assign(s, o, { set: Object.assign(s.set, o.set), st: Object.assign(s.st, o.st) });
+        Object.assign(s, o, { set: Object.assign(s.set, o.set), st: Object.assign(s.st, o.st), relics: Object.assign({}, o.relics) });
+        if (!o.set || o.set.hap == null) s.set.hap = s.set.shake ? 1 : 0;
         if (o.v < 5) { // v4 → v5: odebraná vylepšení vrátit jako peníze / jádra
           let cash = 0, cores = 0; const sc = machScale(s.m || 0) * P.upS * (1 + (s.prest || 0));
           for (const id in REMOVED_UPS) { const l = (s.up && s.up[id]) || 0, [bs, g] = REMOVED_UPS[id]; for (let i = 0; i < l; i++) cash += Math.ceil(bs * sc * Math.pow(g, i)); if (s.up) delete s.up[id]; }
@@ -408,6 +417,8 @@ export function loadState(raw) {
       }
     } catch (e) { /* nový stav */ }
   }
+  if (!s.relics || typeof s.relics !== 'object') s.relics = {};
+  if (!s.st.maxTier) { let mt = 0; (s.disc || []).forEach((d, i) => { if (d) mt = Math.max(mt, i + 1); }); s.st.maxTier = mt; }
   s._migrated = migrated;
   return s;
 }

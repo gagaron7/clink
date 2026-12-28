@@ -48,3 +48,8 @@ Idle hra pro mobil (HTML5 PWA, bez buildu). Mince se odrážejí v šachtě, ka�
 - Drop Sightline: touch & drag in the arena to aim the next coin drop (dashed line + impact dot).
 - Solar Surge: every 35–45 s, 8 s of 2× Multiplier Rings and livelier Prism Targets.
 - Smelt & Era progress lines in the HUD.
+
+## 7.2
+- Mastery Relics in the Coin Gallery: 6 permanent hex medallions unlocked by lifetime milestones, kept after Smelt.
+- Era constellation background that evolves from Metal to Singularity.
+- Harmonic Solar Surge chime and a separate Haptics toggle in Settings.

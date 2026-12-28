@@ -1,5 +1,5 @@
 // Cinkot v6 – UI „Orbital“: plovoucí HUD, dok s koulemi, radiální menu, sheety s gesty, grafový strom
-import { TIERS, MACHINES, UPS, META, BRANCHES, ERAS, fmt, fmtTime } from './data.js';
+import { RELICS, TIERS, MACHINES, UPS, META, BRANCHES, ERAS, fmt, fmtTime } from './data.js';
 import { Engine, loadState, DT, SAVE_KEY } from './engine.js';
 import { Renderer, drawCoinSprite } from './render.js';
 import { audio } from './audio.js';
@@ -24,7 +24,7 @@ const standalone = matchMedia('(display-mode: standalone)').matches || navigator
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const money = (v) => '$' + fmt(v);
 const mIc = (i) => 'm' + i;
-const buzz = (p) => { if (state.set.shake && navigator.vibrate) try { navigator.vibrate(p); } catch (e) { /**/ } };
+const buzz = (p) => { if (!state.set.hap) return; try { navigator.vibrate?.(p); } catch (e) { /**/ } };
 
 // ---------- ukládání ----------
 let saveFail = false;
@@ -96,7 +96,7 @@ H.merge = (c, t, combo, isNew, manual) => {
 };
 H.addcoin = (c) => { audio.coin(); if (c) R.ring(c.x, c.y, '#bfe6ff', 30); };
 H.prism = (x, y, val, c) => { audio.prism(); buzz([8, 20, 10]); R.burst(x, y, '#bff6ff', 34, 260, 0.8); R.burst(x, y, '#ffb8f0', 14, 180, 0.6); R.ring(x, y, '#bff6ff', 80); R.kick(4); R.popBudget++; R.pop(x, y - 16, '+' + money(val), 17, '#bff6ff'); };
-H.surge = () => { audio.era(); buzz([10, 20, 10]); banner('SOLAR SURGE · 2× RINGS', 'spark', 2400); R.ring(eng.mach.view.x + eng.mach.view.w / 2, eng.mach.view.y + eng.mach.view.h / 2, '#ffc65c', 220); };
+H.surge = () => { audio.surge(); buzz([10, 20, 10]); banner('SOLAR SURGE · 2× RINGS', 'spark', 2400); R.ring(eng.mach.view.x + eng.mach.view.w / 2, eng.mach.view.y + eng.mach.view.h / 2, '#ffc65c', 220); };
 H.surgeend = () => {};
 H.prismspawn = () => { banner('Prism drifting in — hit it with a coin', 'spark', 2000); };
 H.golden = (c) => { R.ring(c.x, c.y, '#ffd25c', 46); R.burst(c.x, c.y, '#ffd25c', 16, 160, 0.6); R.popBudget++; R.pop(c.x, c.y - 14, 'GOLDEN ×3', 14, '#ffd25c'); buzz(8); };
@@ -108,6 +108,7 @@ H.resmerge = (c, bonus) => { R.ring(c.x, c.y, '#ff8be8', 85); R.burst(c.x, c.y, 
 H.resend = () => { banner('Resonance over', 'res', 1400); };
 H.spark = (c, bonus, n) => { R.burst(c.x, c.y, '#ffe08a', n * 3, 210, 0.65); R.ring(c.x, c.y, '#ffe08a', 52); R.popBudget++; R.pop(c.x, c.y - 16, '+' + money(bonus), 14, '#ffe08a'); };
 H.era = (idx, era) => { audio.era(); buzz([10, 25, 16]); R.confetti(60); R.big(era.name.toUpperCase(), era.col, 'New orbit era'); banner(era.name.toUpperCase() + ' · New Orbit Era', 'spark', 1800); };
+H.relic = (r) => { audio.era(); buzz(10); toast('Mastery Relic · ' + r.name + ' · ' + r.perk, r.ico); };
 H.chal = (ch, reward) => { audio.era(); buzz([8, 20, 12]); R.confetti(35); R.big('CHALLENGE', '#ffc65c', '+' + money(reward)); };
 H.addpad = (p) => { audio.pad(); R.ring(p.x, p.y, '#9fd0ff', 50); R.burst(p.x, p.y, '#9fd0ff', 14, 140); save(); };
 H.buyup = () => { audio.buy(); save(); };
@@ -266,6 +267,9 @@ function sheetBuild() {
     const d = eng.discN;
     let h = `<div class="kpis"><div class="kpi">${ic('coins')}<b>${d}/${TIERS.length}</b></div><div class="kpi">${ic('mult')}<b>+${d * 2} %</b></div><div class="kpi">${ic('merge')}<b>${fmt(state.st.merges)}</b></div></div><div class="coll">`;
     TIERS.forEach((t, i) => { const kn = state.disc[i]; const era = ['Metal', 'Crystal', 'Cosmic', 'Singularity'][i < 4 ? 0 : i < 8 ? 1 : i < 12 ? 2 : 3]; h += `<div class="cc ${kn ? '' : 'unk'}"><canvas data-t="${i}" width="128" height="128"></canvas><b>${kn ? t.n : '???'}</b><span>${kn ? '×' + fmt(Math.pow(3, i)) : era}</span></div>`; });
+    const rn = RELICS.filter((r) => state.relics && state.relics[r.id]).length;
+    h += `</div><div class="relh">${ic('core')}<b>Mastery Relics</b><span>${rn}/${RELICS.length}</span></div><div class="relics">`;
+    RELICS.forEach((r) => { const on = !!(state.relics && state.relics[r.id]), p = eng.relicProg(r); h += `<div class="relic ${on ? 'on' : ''}" data-relic="${r.id}"><div class="rhex">${ic(r.ico)}</div><b>${r.name}</b><span>${on ? r.perk : r.what}</span><div class="rbar"><i style="width:${(p / r.goal * 100).toFixed(0)}%"></i></div><em>${on ? 'Unlocked' : p + ' / ' + r.goal}</em></div>`; });
     b.innerHTML = h + '</div>';
     b.querySelectorAll('canvas[data-t]').forEach((c) => drawCoinSprite(c.getContext('2d'), +c.dataset.t, 64, 64, 50));
   } else if (k === 'road') {
@@ -278,11 +282,12 @@ function sheetBuild() {
   } else if (k === 'set') {
     b.innerHTML = `<div class="tiles">
       <button class="tile ${audio.on ? 'on' : ''}" data-s="snd">${ic(audio.on ? 'snd' : 'mute')}<b>Sound</b><i class="sw"></i></button>
-      <button class="tile ${R.shakeOn ? 'on' : ''}" data-s="shake">${ic('buzz')}<b>Haptics</b><i class="sw"></i></button>
+      <button class="tile ${state.set.hap ? 'on' : ''}" data-s="hap">${ic('buzz')}<b>Haptics</b><i class="sw"></i></button>
+      <button class="tile ${R.shakeOn ? 'on' : ''}" data-s="shake">${ic('zone')}<b>Screen shake</b><i class="sw"></i></button>
       <button class="tile" data-s="full">${ic('full')}<b>Fullscreen</b></button>
       <button class="tile" data-s="hint">${ic('next')}<b>Home screen</b></button>
       <button class="tile warn" data-s="reset"><i class="fill"></i>${ic('trash')}<b>Hold = reset</b></button>
-    </div><div class="rstats"><div class="rs">${ic('merge')}<b>${state.st.merges || 0}</b><i>Merges</i></div><div class="rs">${ic('combo')}<b>${state.st.bestCombo || 0}×</b><i>Best Combo</i></div><div class="rs">${ic('ring')}<b>${state.st.rings || 0}</b><i>Rings</i></div><div class="rs">${ic('gcoin')}<b>${state.chalDone || 0}</b><i>Challenges</i></div></div><div class="ver">Clink! 7.1 · works offline · saved in your browser</div>`;
+    </div><div class="rstats"><div class="rs">${ic('merge')}<b>${state.st.merges || 0}</b><i>Merges</i></div><div class="rs">${ic('combo')}<b>${state.st.bestCombo || 0}×</b><i>Best Combo</i></div><div class="rs">${ic('ring')}<b>${state.st.rings || 0}</b><i>Rings</i></div><div class="rs">${ic('gcoin')}<b>${state.chalDone || 0}</b><i>Challenges</i></div></div><div class="ver">Clink! 7.2 · works offline · saved in your browser</div>`;
   }
   sheetTitle();
 }
@@ -296,6 +301,7 @@ $('#sh-b').addEventListener('click', (e) => {
   const t = e.target.closest('[data-s]'); if (!t) return; audio.init(); buzz(6);
   const s = t.dataset.s;
   if (s === 'snd') { audio.on = !audio.on; state.set.snd = audio.on ? 1 : 0; if (audio.on) audio.coin(); sheetBuild(); }
+  else if (s === 'hap') { state.set.hap = state.set.hap ? 0 : 1; buzz(10); sheetBuild(); }
   else if (s === 'shake') { R.shakeOn = !R.shakeOn; state.set.shake = R.shakeOn ? 1 : 0; sheetBuild(); }
   else if (s === 'full') fullscreen();
   else if (s === 'hint') iosHint();
@@ -620,4 +626,4 @@ if (state._migrated) {
   startGate(`<div class="st-p">Auto-merge, auto-coins and offline earnings are gone. The tree has 3 branches: Income, Flow and Coins.</div>${r.cash || r.cores ? stats([['coin', '+' + money(r.cash)], ['core', '+' + r.cores]]) : ''}`);
 } else startGate();
 requestAnimationFrame(frame);
-window.__cinkot = { eng, R, state, audio, save, openSheet, sheetClose, goNext, closeStage, results, prestigeAsk, startGate, get running() { return running; } };
+window.__cinkot = { RELICS, eng, R, state, audio, save, openSheet, sheetClose, goNext, closeStage, results, prestigeAsk, startGate, get running() { return running; } };

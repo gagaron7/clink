@@ -153,6 +153,22 @@ export class Renderer {
     let sx = 0, sy = 0; if (this.shake > 0.1) { sx = (Math.random() - 0.5) * this.shake; sy = (Math.random() - 0.5) * this.shake; this.shake *= Math.pow(0.0008, dt); } else this.shake = 0;
     g.setTransform(this.sc * dpr, 0, 0, this.sc * dpr, (this.ox + sx) * dpr, (this.oy + sy) * dpr);
     const t = this.t, acc = m.accent;
+    // v7.2 Era constellation: slow geometric orbits whose pattern & tint evolve with the Era
+    {
+      const v = m.view, e = eng.s.era || 0, cx = v.x + v.w / 2, cy = v.y + v.h * 0.45, col = ERAS[e].col, R0 = Math.min(v.w, v.h) * 0.42;
+      const sides = [0, 6, 5, 7][e], rings = 2 + e, rot = t * (0.03 + e * 0.012);
+      g.save(); g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 0.8;
+      for (let i = 0; i < rings; i++) {
+        const r = R0 * (0.45 + i * (0.55 / rings) + 0.12), a0 = rot * (i % 2 ? -1 : 1) + i * 0.7;
+        g.globalAlpha = 0.07 + 0.015 * e;
+        if (!sides) { g.setLineDash([2, 7]); g.beginPath(); g.ellipse(cx, cy, r, r * 0.38, a0 * 0.4, 0, TAU); g.stroke(); g.setLineDash([]); }
+        else { g.beginPath(); for (let k = 0; k <= sides; k++) { const a = a0 + (k / sides) * TAU, px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r * (e === 3 ? 0.62 : 1); k ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke(); }
+        const nodes = sides || 4; g.globalAlpha = 0.16 + 0.03 * e;
+        for (let k = 0; k < nodes; k++) { const a = a0 + (k / nodes) * TAU, px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r * (!sides ? 0.38 : e === 3 ? 0.62 : 1); g.beginPath(); g.arc(px, py, 1.4 + (k === 0 ? 0.8 : 0), 0, TAU); g.fill(); }
+      }
+      if (e >= 2) { g.globalAlpha = 0.06 + 0.02 * e; g.beginPath(); for (let k = 0; k < 5; k++) { const a = -rot * 1.5 + k * TAU * 2 / 5, px = cx + Math.cos(a) * R0 * 0.32, py = cy + Math.sin(a) * R0 * 0.32; k ? g.lineTo(px, py) : g.moveTo(px, py); } g.closePath(); g.stroke(); }
+      g.restore();
+    }
     // atmosféra éry orbity + aura Rezonance
     const era = ERAS[eng.s.era || 0];
     if (era && eng.s.era > 0) {
@@ -181,7 +197,7 @@ export class Renderer {
       g.fillStyle = '#000'; g.shadowColor = '#c46bff'; g.shadowBlur = 18; g.beginPath(); g.arc(H.x, H.y, H.r, 0, TAU); g.fill(); g.shadowBlur = 0;
     }
     // Solar Surge golden tint (v7.1)
-    if (eng.surge > 0) { const v = m.view, k = Math.min(1, eng.surge / 1.2, (8 - eng.surge) / 0.8 + 0.2); const sg = g.createRadialGradient(v.x + v.w / 2, v.y, 20, v.x + v.w / 2, v.y + v.h / 2, v.w); sg.addColorStop(0, `rgba(255,198,92,${0.22 * k})`); sg.addColorStop(1, 'rgba(255,170,60,0)'); g.fillStyle = sg; g.fillRect(v.x - 40, v.y - 40, v.w + 80, v.h + 80); }
+    if (eng.surge > 0) { const v = m.view, k = Math.min(1, eng.surge / 1.2, ( (eng.surgeMax || 8) - eng.surge) / 0.8 + 0.2); const sg = g.createRadialGradient(v.x + v.w / 2, v.y, 20, v.x + v.w / 2, v.y + v.h / 2, v.w); sg.addColorStop(0, `rgba(255,198,92,${0.22 * k})`); sg.addColorStop(1, 'rgba(255,170,60,0)'); g.fillStyle = sg; g.fillRect(v.x - 40, v.y - 40, v.w + 80, v.h + 80); }
     // Drop Sightline (v7.1)
     if (eng.aimX != null) {
       const x = eng.aimX, y0 = m.spawn.y; let yi = m.view.y + m.view.h;

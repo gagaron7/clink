@@ -195,6 +195,15 @@ export const ERAS = [
   { name: 'Cosmic Era', minT: 8, col: '#b892ff', glow: 'rgba(154,108,255,0.18)' },
   { name: 'Singularity Era', minT: 12, col: '#ff8be8', glow: 'rgba(255,110,220,0.22)' },
 ];
+// v7.2 Mastery Relics: permanent, survive Smelt (stored in state.relics; progress from lifetime stats)
+export const RELICS = [
+  { id: 'prism', name: 'Prism Hunter', ico: 'r-prism', goal: 5, stat: 'prisms', what: 'Shatter 5 Prisms', perk: '+10% Prism bonus' },
+  { id: 'surge', name: 'Surge Rider', ico: 'r-surge', goal: 3, stat: 'surges', what: 'Ride 3 Solar Surges', perk: '+2 s Surge duration' },
+  { id: 'ring', name: 'Ring Weaver', ico: 'r-ring', goal: 25, stat: 'rings', what: 'Pass 25 Multiplier Rings', perk: '+8% Ring payout' },
+  { id: 'alch', name: 'Master Alchemist', ico: 'r-alch', goal: 8, stat: 'maxTier', what: 'Reach a Tier 8 coin', perk: '+5% Merge payout' },
+  { id: 'combo', name: 'Combo Virtuoso', ico: 'r-combo', goal: 12, stat: 'bestCombo', what: 'Reach 12× Combo Fever', perk: '+0.25 s Combo window' },
+  { id: 'res', name: 'Resonant Core', ico: 'r-res', goal: 5, stat: 'resN', what: 'Trigger Resonance 5 times', perk: '+10% Resonance charge' },
+];
 export const eraOf = (topT) => { let e = 0; for (let i = 0; i < ERAS.length; i++) if (topT >= ERAS[i].minT) e = i; return e; };
 
 export const UPS = [
